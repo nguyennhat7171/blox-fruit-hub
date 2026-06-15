@@ -1,0 +1,59 @@
+local Players = game:GetService("Players")
+local VirtualUser = game:GetService("VirtualUser")
+local Player = Players.LocalPlayer
+
+-- 1. Tạo Giao diện
+local ScreenGui = Instance.new("ScreenGui", game.CoreGui)
+local MainFrame = Instance.new("Frame", ScreenGui)
+MainFrame.Size = UDim2.new(0, 220, 0, 250); MainFrame.Position = UDim2.new(0.5, -110, 0.5, -125)
+MainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30); MainFrame.Draggable = true
+MainFrame.Visible = true
+
+-- Nút Ẩn/Hiện Menu
+local ToggleMenuBtn = Instance.new("TextButton", ScreenGui)
+ToggleMenuBtn.Size = UDim2.new(0, 80, 0, 30); ToggleMenuBtn.Position = UDim2.new(0, 10, 0, 10)
+ToggleMenuBtn.Text = "Ẩn/Hiện Menu"
+ToggleMenuBtn.MouseButton1Click:Connect(function() MainFrame.Visible = not MainFrame.Visible end)
+
+-- Nút Auto Farm
+local FarmBtn = Instance.new("TextButton", MainFrame)
+FarmBtn.Size = UDim2.new(0, 200, 0, 50); FarmBtn.Position = UDim2.new(0, 10, 0, 20); FarmBtn.Text = "Auto Farm: OFF"
+
+-- Nút Boss
+local BossBtn = Instance.new("TextButton", MainFrame)
+BossBtn.Size = UDim2.new(0, 200, 0, 50); BossBtn.Position = UDim2.new(0, 10, 0, 80); BossBtn.Text = "Ưu tiên Boss: OFF"
+
+local Farming = false
+local PriorityBoss = false
+
+FarmBtn.MouseButton1Click:Connect(function() Farming = not Farming; FarmBtn.Text = Farming and "Auto Farm: ON" or "Auto Farm: OFF" end)
+BossBtn.MouseButton1Click:Connect(function() PriorityBoss = not PriorityBoss; BossBtn.Text = PriorityBoss and "Ưu tiên Boss: ON" or "Ưu tiên Boss: OFF" end)
+
+-- 2. Hệ thống Auto Farm (Bay lơ lửng + Đánh xa)
+task.spawn(function()
+    while true do
+        if Farming and Player.Character and Player.Character:FindFirstChild("HumanoidRootPart") then
+            local target = nil
+            -- Tìm mục tiêu
+            for _, enemy in pairs(workspace.Enemies:GetChildren()) do
+                if enemy:FindFirstChild("HumanoidRootPart") and enemy.Humanoid.Health > 0 then
+                    if PriorityBoss and string.find(enemy.Name, "Boss") then
+                        target = enemy; break
+                    elseif not target then
+                        target = enemy
+                    end
+                end
+            end
+            
+            if target then
+                -- Bay lơ lửng trên đầu quái 25 đơn vị (Né đòn hoàn hảo)
+                Player.Character.HumanoidRootPart.CFrame = target.HumanoidRootPart.CFrame + Vector3.new(0, 25, 0)
+                
+                -- Spam đánh (Cần cầm vũ khí trên tay)
+                VirtualUser:CaptureController()
+                VirtualUser:ClickButton1(Vector2.new(500, 500))
+            end
+        end
+        task.wait(0.2)
+    end
+end)
